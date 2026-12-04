@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>조리 기록장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 급식실 주방의 차분한 작업 도구, 빠르고 크게 누를 수 있게
+   IDEA: 주방 벽에 붙는 조리 지시서(작업 티켓) — 이름표 8장, 티켓 묶음
+   PICTURE: 대시보드의 이름 칸 8개 자체가 그림, 기록은 줄 그은 표 카드
+   COLOUR/TYPE: 주방 타일 청록 + 흰 바탕 + 주황 포인트, Noto Sans KR
+   LAYOUT: 한 열 모바일 우선, 2열 이름 칸, 아래에서 올라오는 작성 시트 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f5,#101615);--card:light-dark(#fff,#18211f);--ink:light-dark(#18201e,#e9efed);--mute:light-dark(#5d6966,#9aa8a4);--line:light-dark(#d9e0de,#2a3734);--tile:light-dark(#0e5a63,#2a8f99);--tile2:light-dark(#e3eeee,#1b2c2c);--acc:#f07a1a;--red:light-dark(#c4361d,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 96px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--tile);color:#fff;padding:20px 16px 26px}
+.top .in{max-width:720px;margin:0 auto}
+.top h1{margin:0;font-size:30px;line-height:1.1;font-weight:900;letter-spacing:-.5px}
+.top p{margin:4px 0 0;opacity:.85;font-size:14px}
+.row{display:flex;align-items:center;gap:8px}
+.gear{margin-left:auto;color:#fff;width:44px;border-radius:12px;background:rgba(255,255,255,.14)}
+.search{margin-top:16px;display:flex;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.search input{flex:1;border:0;padding:14px 14px;font-size:17px;background:#fff;color:#18201e;outline:none}
+.search button{color:#0e5a63;padding:0 16px;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+.banner{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--tile2);font-size:14px}
+</style>
+<header class="top">
+ <div class="in">
+  <div class="row">
+   <div><h1>조리 기록장</h1><p>이름을 눌러 기록을 쓰고, 메뉴명으로 찾아보세요</p></div>
+   <button class="gear" id="gearBtn" aria-label="비밀번호 설정">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+   </button>
+  </div>
+  <form class="search" id="searchForm" role="search">
+   <input id="q" type="search" placeholder="메뉴명 검색 (예: 제육볶음)" autocomplete="off" aria-label="메뉴명 검색">
+   <button type="submit">검색</button>
+  </form>
+ </div>
+</header>
+
+<main class="wrap">
+ <div id="status" class="banner">기록을 불러오는 중…</div>
+
+<style>
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 10px}
+.sec-h h2{margin:0;font-size:18px}
+.sec-h span{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tag{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:14px 14px 12px;box-shadow:0 1px 0 var(--line);transition:transform .12s}
+.tag:active{transform:scale(.98)}
+.tag .no{font-size:12px;color:var(--mute);font-weight:500}
+.tag .nm{font-size:20px;font-weight:700;line-height:1.2;padding-right:40px;overflow-wrap:anywhere}
+.tag .nm.empty{color:var(--mute);font-weight:500;font-size:16px}
+.tag .ct{font-size:13px;color:var(--tile);font-weight:700}
+.tag::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--tile)}
+.pen{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:12px;color:var(--mute);display:grid;place-items:center}
+.pen:active{background:var(--tile2)}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+ <section id="dash">
+  <div id="results" class="hide">
+   <div class="sec-h"><h2 id="resTitle">검색 결과</h2><button id="clearQ" style="color:var(--tile);font-weight:700">닫기</button></div>
+   <div id="resList"></div>
+  </div>
+  <div class="sec-h"><h2>작성자</h2><span>연필을 누르면 이름 수정</span></div>
+  <div class="grid" id="grid"></div>
+  <p class="note">한 사람이 쓴 기록은 이 링크를 연 모든 사람에게 바로 보입니다.</p>
+ </section>
+
+<style>
+.ph{display:flex;align-items:center;gap:8px;margin:18px 0 6px}
+.back{width:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.ph h2{margin:0;font-size:26px;line-height:1.1;font-weight:900;overflow-wrap:anywhere}
+.ph small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.newbtn{width:100%;margin:12px 0 4px;background:var(--acc);color:#fff;font-weight:700;font-size:17px;border-radius:14px;min-height:54px;box-shadow:0 4px 12px rgba(240,122,26,.3)}
+.find{display:flex;gap:8px;align-items:center;margin:10px 0 4px;font-size:14px;color:var(--mute)}
+.find input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;min-height:44px}
+.find button{padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px;overflow:hidden}
+.dayh{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px}
+.dayh .d{flex:none;font-weight:900;color:var(--tile);font-size:15px;white-space:nowrap}
+.dayh .m{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dayh .ar{flex:none;color:var(--mute);transition:transform .15s}
+.day.open .ar{transform:rotate(180deg)}
+.daybody{padding:0 12px 12px}
+.day:not(.open) .daybody{display:none}
+.day.flash{animation:fl 1.2s}
+@keyframes fl{0%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;margin-top:12px}
+</style>
+ <section id="person" class="hide">
+  <div class="ph">
+   <button class="back" id="backBtn" aria-label="대시보드로">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+   </button>
+   <h2><span id="pName"></span><small id="pCount"></small></h2>
+  </div>
+  <button class="newbtn" id="newBtn">+ 새 기록 작성</button>
+  <div class="find"><label for="jump">날짜로 찾기</label><input type="date" id="jump"><button id="jumpClr">전체</button></div>
+  <div id="days"></div>
+ </section>
+
+<style>
+.rec{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px;background:var(--card)}
+.rec table{width:100%;border-collapse:collapse;font-size:15px}
+.rec th{width:5.6em;background:var(--tile2);color:var(--tile);font-weight:700;text-align:left;padding:9px 10px;vertical-align:top;font-size:14px;white-space:nowrap}
+.rec td{padding:9px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rec tr+tr th,.rec tr+tr td{border-top:1px solid var(--line)}
+.rec .who{display:inline-block;background:var(--tile);color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700;margin-right:6px}
+.meals{display:flex;gap:6px}
+.meals b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-size:14px;border:1px solid var(--line);color:var(--mute);font-weight:500}
+.meals b.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.acts{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line);justify-content:flex-end}
+.acts button{padding:0 16px;border-radius:10px;font-weight:700;font-size:15px}
+.edit{background:var(--tile2);color:var(--tile)}
+.del{color:var(--red)}
+.caution td{color:var(--red)}
+mark{background:rgba(240,122,26,.28);color:inherit;border-radius:3px}
+</style>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+@media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:20px}}
+.sheet h3{margin:0 0 12px;font-size:20px}
+.ftab{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ftab th{width:5.2em;background:var(--tile2);color:var(--tile);font-size:14px;text-align:left;padding:10px;vertical-align:top}
+.ftab td{padding:6px}
+.ftab tr+tr th,.ftab tr+tr td{border-top:1px solid var(--line)}
+.ftab input,.ftab textarea,.fld{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:var(--bg);min-height:44px}
+.ftab textarea{min-height:110px;resize:vertical;line-height:1.5}
+.mt{display:flex;gap:8px}
+.mt button{flex:1;border:2px solid var(--line);border-radius:12px;font-weight:700;font-size:17px;color:var(--mute)}
+.mt button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sbtns{display:flex;gap:8px;margin-top:14px}
+.sbtns button{flex:1;border-radius:12px;font-weight:700;min-height:50px;font-size:16px}
+.pri{background:var(--tile);color:#fff}
+.sec{background:var(--tile2);color:var(--tile)}
+.danger{background:var(--red);color:#fff}
+.lbl{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#18201e;color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+</style>
+<div class="scrim hide" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast hide" id="toast"></div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,doc,collection,onSnapshot,setDoc,deleteDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+/* ▼▼ Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사한 값으로 바꿔 넣으세요 ▼▼ */
+const firebaseConfig={
+ apiKey:"AIzaSyBmWENW6f5E77DuLY7Fx8q0AQ8EHuKeqpU",
+ authDomain:"menunote-f2ca1.firebaseapp.com",
+ projectId:"menunote-f2ca1",
+ storageBucket:"menunote-f2ca1.firebasestorage.app",
+ messagingSenderId:"677811833969",
+ appId:"1:677811833969:web:fb694a550ab002d7eb9fd0"
+};
+/* ▲▲ 여기까지 ▲▲ */
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=8,MEALS=['조','중','석'],DOW='일월화수목금토';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmt=s=>{const [y,m,d]=String(s).split('-').map(Number);if(!y)return s;const w=new Date(y,m-1,d).getDay();return `${y}. ${m}. ${d}. (${DOW[w]})`};
+const fmtS=s=>{const [y,m,d]=String(s).split('-').map(Number);if(!y)return s;const w=new Date(y,m-1,d).getDay();return `${m}월 ${d}일 (${DOW[w]})`};
+const hash=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const DEFAULT_PW_HASH=hash('kitchen:1234');
+
+let db=null,names=Array(N).fill(''),pwHash=DEFAULT_PW_HASH,entries=[],ready=false,canWrite=true;
+let openDays=new Set(),jumpDate='';
+
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2200)};
+const setStatus=t=>{const s=$('#status');if(t){s.textContent=t;s.classList.remove('hide')}else s.classList.add('hide')};
+const nameOf=i=>names[i]||`이름 ${i+1}`;
+const byPerson=i=>entries.filter(e=>e.sid===i);
+const sortE=a=>a.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.created||0)-(x.created||0));
+
+function mealsHtml(m){return `<span class="meals">${MEALS.map(k=>`<b class="${(m||[]).includes(k)?'on':''}">${k}</b>`).join('')}</span>`}
+function hl(text,q){const t=esc(text);if(!q)return t;const k=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return t.replace(new RegExp(k,'gi'),m=>`<mark>${m}</mark>`)}
+function recHtml(e,{who=false,q=''}={}){
+ return `<div class="rec"><table>
+ <tr><th>날짜</th><td>${who?`<span class="who">${esc(nameOf(e.sid))}</span>`:''}${esc(fmt(e.date))}</td></tr>
+ <tr><th>메뉴명</th><td><b>${hl(e.menu,q)}</b></td></tr>
+ <tr><th>조·중·석</th><td>${mealsHtml(e.meals)}</td></tr>
+ <tr><th>조리방법</th><td>${esc(e.method)||'<span style="color:var(--mute)">—</span>'}</td></tr>
+ <tr class="caution"><th>주의점</th><td>${esc(e.caution)||'<span style="color:var(--mute)">—</span>'}</td></tr>
+ </table>${canWrite?`<div class="acts"><button class="edit" data-edit="${esc(e.id)}">수정</button><button class="del" data-del="${esc(e.id)}">삭제</button></div>`:''}</div>`;
+}
+
+function renderGrid(){
+ $('#grid').innerHTML=Array.from({length:N},(_,i)=>{
+  const c=byPerson(i).length;
+  return `<div class="tag" role="button" tabindex="0" data-open="${i}"><span class="no">${i+1}번</span>
+  <span class="nm ${names[i]?'':'empty'}">${names[i]?esc(names[i]):'이름을 입력하세요'}</span>
+  <span class="ct">${c?`기록 ${c}건`:'기록 없음'}</span>
+  <button class="pen" data-name="${i}" aria-label="${i+1}번 이름 수정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div>`;
+ }).join('');
+}
+
+function renderResults(){
+ const q=$('#q').value.trim();
+ if(!q){$('#results').classList.add('hide');return}
+ const hits=sortE(entries.filter(e=>(e.menu||'').toLowerCase().includes(q.toLowerCase())));
+ $('#results').classList.remove('hide');
+ $('#resTitle').textContent=`"${q}" 검색 결과 ${hits.length}건`;
+ $('#resList').innerHTML=hits.length?hits.map(e=>recHtml(e,{who:true,q})).join(''):'<div class="empty">해당 메뉴명으로 작성된 기록이 없습니다.</div>';
+}
+
+function curPerson(){const m=location.hash.match(/^#p([1-8])$/);return m?Number(m[1])-1:-1}
+
+function renderPerson(){
+ const i=curPerson();if(i<0)return;
+ const list=sortE(byPerson(i));
+ $('#pName').textContent=nameOf(i);
+ $('#pCount').textContent=`누적 기록 ${list.length}건`;
+ $('#newBtn').classList.toggle('hide',!canWrite);
+ const groups=new Map();
+ for(const e of list){if(!groups.has(e.date))groups.set(e.date,[]);groups.get(e.date).push(e)}
+ let keys=[...groups.keys()];
+ if(jumpDate)keys=keys.filter(k=>k===jumpDate);
+ if(!list.length){$('#days').innerHTML='<div class="empty">아직 작성한 기록이 없습니다.<br>위의 <b>새 기록 작성</b>을 눌러 시작하세요.</div>';return}
+ if(!keys.length){$('#days').innerHTML=`<div class="empty">${esc(fmt(jumpDate))}에 작성한 기록이 없습니다.</div>`;return}
+ $('#days').innerHTML=keys.map(k=>{
+  const g=groups.get(k),open=openDays.has(k)||!!jumpDate;
+  return `<div class="day ${open?'open':''}" data-day="${esc(k)}"><button class="dayh" data-toggle="${esc(k)}" aria-expanded="${open}">
+  <span class="d">${esc(fmtS(k))}</span><span class="m">${esc(g.map(e=>e.menu).join(', '))}</span>
+  <svg class="ar" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="daybody">${g.map(e=>recHtml(e)).join('')}</div></div>`;
+ }).join('');
+}
+
+function route(){
+ const i=curPerson();
+ $('#dash').classList.toggle('hide',i>=0);
+ $('#person').classList.toggle('hide',i<0);
+ if(i>=0){renderPerson();scrollTo(0,0)}else{renderGrid();renderResults()}
+}
+function renderAll(){if(curPerson()>=0)renderPerson();else{renderGrid();renderResults()}}
+
+/* ---- sheets ---- */
+const sheet=$('#sheet'),scrim=$('#scrim');
+function openSheet(html){sheet.innerHTML=html;scrim.classList.remove('hide');document.body.style.overflow='hidden';const f=sheet.querySelector('input:not([type=hidden]),textarea');if(f&&f.type!=='date')setTimeout(()=>f.focus(),60)}
+function closeSheet(){scrim.classList.add('hide');sheet.innerHTML='';document.body.style.overflow=''}
+scrim.addEventListener('click',e=>{if(e.target===scrim)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!scrim.classList.contains('hide'))closeSheet()});
+
+function nameSheet(i){
+ openSheet(`<h3>${i+1}번 이름 ${names[i]?'수정':'입력'}</h3>
+ <form id="nf"><label class="lbl" for="nn">이름</label><input class="fld" id="nn" maxlength="20" value="${esc(names[i])}" placeholder="예: 김영양">
+ <label class="lbl" for="npw">비밀번호</label><input class="fld" id="npw" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호 입력">
+ <div class="err" id="nerr"></div>
+ <div class="sbtns"><button type="button" class="sec" data-close>취소</button><button class="pri">저장</button></div></form>`);
+ $('#nf').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  if(hash('kitchen:'+$('#npw').value)!==pwHash){$('#nerr').textContent='비밀번호가 맞지 않습니다.';return}
+  const next=names.slice();next[i]=$('#nn').value.trim();
+  if(next[i]===names[i]){closeSheet();return}
+  try{await db.doc('config/staff').set({names:next});names=next;closeSheet();renderAll();toast('이름을 저장했습니다')}
+  catch(e){$('#nerr').textContent=errText(e)}
+ });
+}
+
+function pwSheet(){
+ openSheet(`<h3>비밀번호 변경</h3>
+ <p style="margin:0 0 6px;font-size:14px;color:var(--mute)">이름을 수정할 때 쓰는 비밀번호입니다. 처음 비밀번호는 1234입니다.</p>
+ <form id="pf"><label class="lbl" for="p0">현재 비밀번호</label><input class="fld" id="p0" type="password" autocomplete="off">
+ <label class="lbl" for="p1">새 비밀번호 (4자 이상)</label><input class="fld" id="p1" type="password" autocomplete="off">
+ <label class="lbl" for="p2">새 비밀번호 확인</label><input class="fld" id="p2" type="password" autocomplete="off">
+ <div class="err" id="perr"></div>
+ <div class="sbtns"><button type="button" class="sec" data-close>취소</button><button class="pri">변경</button></div></form>`);
+ $('#pf').addEventListener('submit',async ev=>{
+  ev.preventDefault();const er=$('#perr');
+  if(hash('kitchen:'+$('#p0').value)!==pwHash){er.textContent='현재 비밀번호가 맞지 않습니다.';return}
+  const a=$('#p1').value;if(a.length<4){er.textContent='새 비밀번호는 4자 이상이어야 합니다.';return}
+  if(a!==$('#p2').value){er.textContent='새 비밀번호가 서로 다릅니다.';return}
+  try{const h=hash('kitchen:'+a);await db.doc('config/settings').set({pwHash:h});pwHash=h;closeSheet();toast('비밀번호를 바꿨습니다')}
+  catch(e){er.textContent=errText(e)}
+ });
+}
+
+function entrySheet(sid,e){
+ const m=new Set(e?.meals||[]);
+ openSheet(`<h3>${esc(nameOf(sid))} · ${e?'기록 수정':'새 기록'}</h3>
+ <form id="ef"><table class="ftab">
+ <tr><th><label for="fd">날짜</label></th><td><input type="date" id="fd" required value="${esc(e?.date||today())}"></td></tr>
+ <tr><th><label for="fm">메뉴명</label></th><td><input id="fm" required maxlength="60" placeholder="예: 돼지고기 김치찌개" value="${esc(e?.menu||'')}"></td></tr>
+ <tr><th>조·중·석</th><td><div class="mt">${MEALS.map(k=>`<button type="button" data-meal="${k}" aria-pressed="${m.has(k)}">${k}</button>`).join('')}</div></td></tr>
+ <tr><th><label for="fh">조리방법</label></th><td><textarea id="fh" placeholder="재료 손질, 순서, 시간, 불 세기 등">${esc(e?.method||'')}</textarea></td></tr>
+ <tr><th><label for="fc">주의점</label></th><td><textarea id="fc" placeholder="알레르기, 온도 관리, 위생 주의 등">${esc(e?.caution||'')}</textarea></td></tr>
+ </table><div class="err" id="eerr"></div>
+ <div class="sbtns"><button type="button" class="sec" data-close>취소</button><button class="pri" id="esave">저장</button></div></form>`);
+ sheet.querySelectorAll('[data-meal]').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')));
+ $('#ef').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const body={sid,date:$('#fd').value,menu:$('#fm').value.trim(),meals:MEALS.filter(k=>sheet.querySelector(`[data-meal="${k}"]`).getAttribute('aria-pressed')==='true'),method:$('#fh').value.trim(),caution:$('#fc').value.trim(),created:e?.created||Date.now(),updated:Date.now()};
+  if(!body.date||!body.menu){$('#eerr').textContent='날짜와 메뉴명을 입력하세요.';return}
+  const btn=$('#esave');btn.disabled=true;btn.textContent='저장 중…';
+  try{
+   const ref=e?db.collection('entries').doc(e.id):db.collection('entries').doc();
+   await ref.set(body);
+   openDays.add(body.date);closeSheet();toast(e?'수정했습니다':'저장했습니다');
+  }catch(err){$('#eerr').textContent=errText(err);btn.disabled=false;btn.textContent='저장'}
+ });
+}
+
+function delSheet(e){
+ openSheet(`<h3>이 기록을 삭제할까요?</h3>
+ <p style="margin:0">${esc(fmt(e.date))} · <b>${esc(e.menu)}</b></p>
+ <p style="margin:6px 0 0;font-size:14px;color:var(--mute)">삭제하면 모든 사람의 화면에서 사라지고 되돌릴 수 없습니다.</p>
+ <div class="err" id="derr"></div>
+ <div class="sbtns"><button type="button" class="sec" data-close>취소</button><button type="button" class="danger" id="dok">삭제</button></div>`);
+ $('#dok').addEventListener('click',async()=>{
+  try{await db.collection('entries').doc(e.id).delete();closeSheet();toast('삭제했습니다')}
+  catch(err){$('#derr').textContent=errText(err)}
+ });
+}
+
+function errText(e){
+ if(e&&e.code==='permission-denied')return '저장이 거부되었습니다. 내용이 너무 길거나 Firestore 보안 규칙이 적용되지 않았을 수 있습니다.';
+ if(e&&e.code==='resource-exhausted')return '오늘 무료 사용량을 넘었습니다. 내일 다시 시도해 주세요.';
+ return '저장하지 못했습니다. 잠시 후 다시 시도하세요.';
+}
+const needDb=()=>{if(!db){toast(ready?'Firebase에 연결되지 않았습니다':'아직 연결 중입니다');return false}return true};
+
+/* ---- events ---- */
+document.addEventListener('click',ev=>{
+ const t=ev.target.closest('[data-name],[data-open],[data-edit],[data-del],[data-toggle],[data-close]');if(!t)return;
+ if(t.dataset.close!==undefined){closeSheet();return}
+ if(t.dataset.name!==undefined){ev.stopPropagation();if(needDb())nameSheet(Number(t.dataset.name));return}
+ if(t.dataset.open!==undefined){const i=Number(t.dataset.open);if(!names[i]&&canWrite&&db){nameSheet(i);return}location.hash='p'+(i+1);return}
+ if(t.dataset.toggle!==undefined){const k=t.dataset.toggle;openDays.has(k)?openDays.delete(k):openDays.add(k);const d=t.closest('.day');d.classList.toggle('open');t.setAttribute('aria-expanded',d.classList.contains('open'));return}
+ const e=entries.find(x=>x.id===(t.dataset.edit||t.dataset.del));if(!e||!needDb())return;
+ if(t.dataset.edit)entrySheet(e.sid,e);else delSheet(e);
+});
+document.addEventListener('keydown',ev=>{const t=ev.target.closest&&ev.target.closest('[data-open]');if(t&&(ev.key==='Enter'||ev.key===' ')&&ev.target===t){ev.preventDefault();t.click()}});
+$('#searchForm').addEventListener('submit',ev=>{ev.preventDefault();$('#q').blur();renderResults()});
+$('#q').addEventListener('input',renderResults);
+$('#clearQ').addEventListener('click',()=>{$('#q').value='';renderResults()});
+$('#gearBtn').addEventListener('click',()=>{if(needDb())pwSheet()});
+$('#backBtn').addEventListener('click',()=>{if(history.length>1&&location.hash)history.back();else location.hash=''});
+$('#newBtn').addEventListener('click',()=>{if(needDb())entrySheet(curPerson())});
+$('#jump').addEventListener('change',ev=>{jumpDate=ev.target.value;renderPerson()});
+$('#jumpClr').addEventListener('click',()=>{jumpDate='';$('#jump').value='';renderPerson()});
+addEventListener('hashchange',()=>{jumpDate='';$('#jump').value='';route()});
+
+route();
+
+/* ---- data (Firebase Firestore) ---- */
+(()=>{
+ if(!firebaseConfig.apiKey||firebaseConfig.apiKey.includes('여기에')){ready=true;canWrite=false;setStatus('Firebase 설정이 아직 입력되지 않았습니다. index.html 위쪽의 firebaseConfig를 채워 주세요.');renderAll();return}
+ let fs;
+ try{fs=getFirestore(initializeApp(firebaseConfig))}catch(e){ready=true;canWrite=false;setStatus('Firebase 설정이 올바르지 않습니다. firebaseConfig 값을 다시 확인해 주세요.');renderAll();return}
+ const wrap=r=>({id:r.id,set:d=>setDoc(r,d),delete:()=>deleteDoc(r)});
+ db={doc:p=>wrap(doc(fs,p)),collection:p=>({doc:id=>wrap(id?doc(fs,p,id):doc(collection(fs,p)))})};
+ let gotEntries=false;
+ const timer=setTimeout(()=>{if(!gotEntries)setStatus('기록에 아직 연결하지 못했습니다. 네트워크를 확인해 주세요.')},10000);
+ onSnapshot(doc(fs,'config','staff'),s=>{const n=s.exists()&&Array.isArray(s.data().names)?s.data().names:[];names=Array.from({length:N},(_,i)=>typeof n[i]==='string'?n[i]:'');renderAll()},()=>{});
+ onSnapshot(doc(fs,'config','settings'),s=>{const h=s.exists()&&s.data().pwHash;pwHash=typeof h==='string'&&h?h:DEFAULT_PW_HASH},()=>{});
+ onSnapshot(collection(fs,'entries'),s=>{
+  entries=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,sid:Number(x.sid),date:String(x.date||''),menu:String(x.menu||''),meals:Array.isArray(x.meals)?x.meals.map(String):[],method:String(x.method||''),caution:String(x.caution||''),created:Number(x.created)||0}}).filter(e=>e.sid>=0&&e.sid<N);
+  if(!s.metadata.fromCache){gotEntries=true;clearTimeout(timer)}
+  ready=true;setStatus('');renderAll();
+ },e=>{clearTimeout(timer);ready=true;setStatus(e&&e.code==='permission-denied'?'Firestore 보안 규칙이 읽기를 막고 있습니다. firestore.rules 내용을 Firebase 콘솔에 붙여 넣어 주세요.':'기록을 불러오지 못했습니다. 페이지를 새로고침해 주세요.')});
+})();
+}
+</script>
+</body>
+</html>
